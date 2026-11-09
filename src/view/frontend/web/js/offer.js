@@ -12,7 +12,7 @@ define([
 ) {
     'use strict';
 
-    var globalOptions = {
+    const globalOptions = {
         offerConfig: {},
         offerSelector: '.product-option-offer input[type="checkbox"]',
         priceHolderSelector: '.price-box'
@@ -33,13 +33,13 @@ define([
         },
 
         onOfferChanged: function onOfferChanged() {
-            var self = this;
-            var changes = {};
+            const self = this;
+            const changes = {};
 
             this.offers.each(function(key, element) {
-                var offer = $(element);
-                var offerId = offer.data('offer-id');
-                var offerName = offer.prop('id');
+                const offer = $(element);
+                const offerId = offer.data('offer-id');
+                const offerName = offer.prop('id');
 
                 changes[offerName] = offer.is(":checked") && self.options.offerConfig[offerId] ?
                     self.options.offerConfig[offerId].prices : {};
@@ -53,10 +53,10 @@ define([
                                 $(this).attr('disabled', true);
                             }
                             if ($(this).val()) {
-                                var optionHash = $(this).prop('name');
+                                const optionHash = $(this).prop('name');
                                 if ($(this).prop('multiple')) {
                                     $.each($(this).val(), function(key, value) {
-                                        var optionValueHash = optionHash + '##' + value;
+                                        const optionValueHash = optionHash + '##' + value;
                                         changes[optionValueHash] = {};
                                     });
                                 } else {
@@ -83,7 +83,7 @@ define([
                                 $(this).attr('disabled', true);
                             }
                             if ($(this).is(':checked')) {
-                                var optionHash = $(this).prop('name') + '##' + $(this).val();
+                                const optionHash = $(this).prop('name') + '##' + $(this).val();
                                 changes[optionHash] = {};
                             }
                         });
@@ -94,7 +94,7 @@ define([
                                 $(this).attr('disabled', true);
                             }
                             if ($(this).is(':checked')) {
-                                var optionHash = $(this).prop('name');
+                                const optionHash = $(this).prop('name');
                                 changes[optionHash] = {};
                             }
                         });

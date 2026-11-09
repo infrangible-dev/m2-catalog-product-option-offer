@@ -9,9 +9,9 @@ define([
 ], function ($) {
     'use strict';
 
-    var priceOptionsWidgetMixin = {
+    const priceOptionsWidgetMixin = {
         _onOptionChanged: function(event) {
-            var option = $(event.target);
+            const option = $(event.target);
             if (option.attr('data-offer') !== 'true') {
                 return this._super(event);
             }
