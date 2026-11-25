@@ -1,11 +1,18 @@
 {
     "name": "infrangible/m2-catalog-product-option-offer",
-    "description": "Infrangible Magento 2 Catalog Product Option Offer",
+    "description": "Create option packages with a fixed price per product. Shoppers can book an offer on the product page or later in the cart instead of choosing and paying the options one by one.",
     "type": "magento2-module",
     "version": "1.2.1",
     "license": "MIT",
     "keywords": [
-        "Magento"
+        "Magento",
+        "Magento 2",
+        "Adobe Commerce",
+        "Product options",
+        "Pricing",
+        "custom option packages",
+        "option bundles with fixed price",
+        "option offers"
     ],
     "homepage": "https://github.com/infrangible-dev/m2-catalog-product-option-offer",
     "authors": [
