@@ -2,61 +2,51 @@
 
 declare(strict_types=1);
 
-use Infrangible\CatalogProductOptionOffer\Block\Product\View\Options\Offer;
-use Magento\Checkout\Helper\Data;
+use Infrangible\CatalogProductOptionOffer\Block\Quote\Item\Bundle\Products\Offer;
 use Magento\Framework\Escaper;
-use Magento\Framework\View\TemplateEngine\Php;
 
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
-/** @var Php $this */
 /** @var Escaper $escaper */
 /** @var Offer $block */
 
-/** @var Data $checkoutHelper */
-$checkoutHelper = $this->helper(Data::class);
-
-/** @var \Magento\Catalog\Helper\Data $catalogHelper */
-$catalogHelper = $this->helper(\Magento\Catalog\Helper\Data::class);
-
 $offers = $block->getOffers();
-$product = $block->getProduct();
-$offerIds = $product->getPreconfiguredValues()->getData('offer');
 ?>
-
-<?php if (count($offers)) :?>
+<?php if ($offers): ?>
     <div class="fieldset catalog-product-option-offers">
         <div class="field">
-            <label class="label">
-                <span><?= __('Offers'); ?></span>
-            </label>
+            <span class="label">
+                <span><?= $escaper->escapeHtml(__('Offers')) ?></span>
+            </span>
             <div class="control">
                 <div class="nested">
-                    <?php foreach ($offers as $offer): ?>
-                        <?php
-                        $offerPrice = $catalogHelper->getTaxPrice(
-                            $product,
-                            $offer->getPrice(),
-                            true
-                        );
-                        ?>
+                    <?php foreach ($offers as $offerId => $offer): ?>
+                        <?php $elementId = 'offer_' . $offerId; ?>
                         <div class="field choice admin__field admin__field-option product-option-offer">
-                            <input type="checkbox" class="checkbox admin__control-checkbox" name="offer[]" id="offer_<?= $offer->getId(); ?>" value="<?= $offer->getId(); ?>" data-offer-id="<?= $offer->getId(); ?>" <?php if (is_array($offerIds) && in_array($offer->getId(), $offerIds)): ?>checked="checked"<?php endif; ?>>
-                            <label class="label admin__field-label" for="offer[<?= $offer->getId(); ?>]">
-                                <span><?= $offer->getName(); ?></span>
+                            <input type="checkbox"
+                                   class="checkbox admin__control-checkbox"
+                                   name="<?= $escaper->escapeHtmlAttr('offer[]') ?>"
+                                   id="<?= $escaper->escapeHtmlAttr($elementId) ?>"
+                                   value="<?= (int)$offerId ?>"
+                                   data-offer-id="<?= (int)$offerId ?>"
+                                   <?php if ($block->isSelected($offer)): ?>checked="checked"<?php endif; ?>>
+                            <label class="label admin__field-label" for="<?= $escaper->escapeHtmlAttr($elementId) ?>">
+                                <span><?= $escaper->escapeHtml($offer->getText('name')) ?></span>
                                 <span class="price-notice">
                                     +
-                                    <?= $escaper->escapeHtml($checkoutHelper->formatPrice($offerPrice), ['span']); ?>
+                                    <?= /* @noEscape */ $block->getFormattedPrice($offer) ?>
                                 </span>
                             </label>
-                            <div class="description"><?= $escaper->escapeHtml($offer->getDescription()); ?></div>
+                            <div class="description"><?= $escaper->escapeHtml($offer->getText('description')) ?></div>
                             <ul class="options">
-                                <?php foreach ($block->getOfferOptionNames($offer) as $optionData): ?>
-                                    <li><?= $escaper->escapeHtml($optionData['label']); ?><?php if ($optionData['value']): ?>: <?= $escaper->escapeHtml($optionData['value']); ?><?php endif; ?></li>
+                                <?php foreach ($block->getOfferOptionNames($offer) as $optionName): ?>
+                                    <li>
+                                        <?= $escaper->escapeHtml(implode(': ', array_filter($optionName))) ?>
+                                    </li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>

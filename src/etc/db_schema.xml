@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="catalog_product_option_offer" resource="default" engine="innodb" comment="Offers of Product Options">
+        <column xsi:type="int" name="id" padding="10" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="false" comment="Name"/>
+        <column xsi:type="text" name="description" nullable="true" comment="Description"/>
+        <column xsi:type="int" name="product_id" padding="10" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="decimal" name="price" scale="6" precision="20" unsigned="false" nullable="false" comment="Price"/>
+        <column xsi:type="smallint" name="website_id" padding="5" unsigned="true" nullable="false" default="0" comment="Website ID"/>
+        <column xsi:type="smallint" name="active" padding="5" unsigned="true" nullable="false" default="0" comment="Active"/>
+        <column xsi:type="smallint" name="product_view" padding="5" unsigned="true" nullable="false" default="1" comment="Show on Product Page"/>
+        <column xsi:type="smallint" name="cart" padding="5" unsigned="true" nullable="false" default="1" comment="Show in Cart"/>
+        <column xsi:type="datetime" name="created_at" on_update="false" nullable="false" comment="Creation Time"/>
+        <column xsi:type="datetime" name="updated_at" on_update="false" nullable="false" comment="Update Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_OFFER_PRODUCT_ID_CATALOG_PRODUCT_ENTITY_ENTITY_ID" table="catalog_product_option_offer" column="product_id" referenceTable="catalog_product_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_OFFER_WEBSITE_ID_STORE_WEBSITE_WEBSITE_ID" table="catalog_product_option_offer" column="website_id" referenceTable="store_website" referenceColumn="website_id" onDelete="CASCADE"/>
+    </table>
+    <table name="catalog_product_option_offer_option" resource="default" engine="innodb" comment="Options of the Offers of Product Options">
+        <column xsi:type="int" name="id" padding="10" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="offer_id" padding="10" unsigned="true" nullable="false" comment="Offer ID"/>
+        <column xsi:type="int" name="option_id" padding="10" unsigned="true" nullable="true" comment="Option ID"/>
+        <column xsi:type="int" name="option_value_id" padding="10" unsigned="true" nullable="true" comment="Option Value ID"/>
+        <column xsi:type="datetime" name="created_at" on_update="false" nullable="false" comment="Creation Time"/>
+        <column xsi:type="datetime" name="updated_at" on_update="false" nullable="false" comment="Update Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_OFFER_OPTION_OFFER_ID_CATALOG_PRODUCT_OPTION_OFFER_ID" table="catalog_product_option_offer_option" column="offer_id" referenceTable="catalog_product_option_offer" referenceColumn="id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_OFFER_OPTION_OPTION_ID_CATALOG_PRODUCT_OPTION_OPTION_ID" table="catalog_product_option_offer_option" column="option_id" referenceTable="catalog_product_option" referenceColumn="option_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="CATALOG_PRODUCT_OPTION_OFFER_OPTION_OPTION_VALUE_ID_CATALOG_PRODUCT_OPTION_TYPE_VALUE_OPTION_TYPE_ID" table="catalog_product_option_offer_option" column="option_value_id" referenceTable="catalog_product_option_type_value" referenceColumn="option_type_id" onDelete="CASCADE"/>
+    </table>
+    <table name="quote_item" resource="checkout">
+        <column xsi:type="decimal" name="offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Offers Price"/>
+        <column xsi:type="decimal" name="base_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Offers Price"/>
+        <column xsi:type="decimal" name="row_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Row Offers Price"/>
+        <column xsi:type="decimal" name="base_row_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Row Offers Price"/>
+        <column xsi:type="decimal" name="offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="base_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="row_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Row Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="base_row_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Row Offers Price Including Tax"/>
+    </table>
+    <table name="sales_order_item" resource="sales">
+        <column xsi:type="decimal" name="offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Offers Price"/>
+        <column xsi:type="decimal" name="base_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Offers Price"/>
+        <column xsi:type="decimal" name="row_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Row Offers Price"/>
+        <column xsi:type="decimal" name="base_row_offers_price" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Row Offers Price"/>
+        <column xsi:type="decimal" name="offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="base_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="row_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Row Offers Price Including Tax"/>
+        <column xsi:type="decimal" name="base_row_offers_price_incl_tax" scale="4" precision="20" unsigned="false" nullable="true" default="0" comment="Base Row Offers Price Including Tax"/>
+    </table>
+</schema>

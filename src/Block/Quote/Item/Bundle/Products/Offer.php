@@ -2,29 +2,61 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Block\Quote\Item\Bundle\Products;
 
+use Infrangible\CatalogProductOptionOffer\Model\Offer as OfferModel;
 use Magento\Quote\Model\Quote\Item;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * The offers on the page of a bundle in the cart.
  */
 class Offer extends \Infrangible\CatalogProductOptionOffer\Block\Product\View\Options\Offer
 {
-    public function getItem(): Item
+    /**
+     * Checks if the bundle in the cart has the offer.
+     *
+     * @param OfferModel $offer
+     *
+     * @return bool
+     */
+    public function isSelected(OfferModel $offer): bool
     {
-        return $this->registryHelper->registry('current_item');
+        $item = $this->getItem();
+
+        return $item !== null &&
+            array_key_exists((int)$offer->getText('id'), $this->helper->getAppliedOffers($item->getProduct()));
     }
 
-    public function getOfferOptionNames(\Infrangible\CatalogProductOptionOffer\Model\Offer $offer): array
+    /**
+     * Returns the names of the options and values that the offer includes and the products of the bundle have.
+     *
+     * @param OfferModel $offer
+     *
+     * @return array
+     * @phpstan-return array<int, array{label: string, value: string}>
+     */
+    public function getOfferOptionNames(OfferModel $offer): array
     {
-        return $this->helper->getOfferOptionNames(
-            $offer,
-            $this->getProduct(),
-            $this->getItem(),
-            false
-        );
+        $product = $this->getProduct();
+
+        return $product ? $this->helper->getOfferOptionNames($offer, $product, $this->getItem()) : [];
+    }
+
+    /**
+     * Returns the item of the page.
+     *
+     * @return Item|null
+     */
+    private function getItem(): ?Item
+    {
+        $item = $this->registryHelper->registry('current_item');
+
+        return $item instanceof Item ? $item : null;
     }
 }

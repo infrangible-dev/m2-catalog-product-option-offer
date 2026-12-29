@@ -1,6 +1,6 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
@@ -9,17 +9,18 @@ define([
 ], function ($) {
     'use strict';
 
-    const priceOptionsWidgetMixin = {
-        _onOptionChanged: function(event) {
-            const option = $(event.target);
-            if (option.attr('data-offer') !== 'true') {
-                return this._super(event);
+    return function (priceOptions) {
+        $.widget('mage.priceOptions', priceOptions, {
+            /**
+             * Does not add the price of options that are part of a selected offer.
+             *
+             * @param {jQuery.Event} event
+             * @returns {*}
+             */
+            _onOptionChanged: function (event) {
+                return $(event.target).attr('data-offer') === 'true' ? undefined : this._super(event);
             }
-        }
-    };
-
-    return function (targetWidget) {
-        $.widget('mage.priceOptions', targetWidget, priceOptionsWidgetMixin);
+        });
 
         return $.mage.priceOptions;
     };

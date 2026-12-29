@@ -2,122 +2,78 @@
 
 declare(strict_types=1);
 
-namespace Infrangible\CatalogProductOptionOffer\Plugin\Catalog\Model\Product\Option\Type;
-
-use Magento\Framework\Serialize\Serializer\Json;
-use Magento\Quote\Model\Quote\Item\Option;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CatalogProductOptionOffer\Plugin\Catalog\Model\Product\Option\Type;
+
+use Infrangible\CatalogProductOptionOffer\Helper\Data;
+use Magento\Catalog\Model\Product;
+use Magento\Framework\DataObject;
+use Magento\Framework\Exception\LocalizedException;
+
+/**
+ * Does not charge the options that an offer includes.
  */
 class DefaultType
 {
-    /** @var Json */
-    protected $serializer;
-
-    public function __construct(Json $serializer)
+    /**
+     * @param Data $helper
+     */
+    public function __construct(protected Data $helper)
     {
-        $this->serializer = $serializer;
     }
 
+    /**
+     * Returns the price of the values that no offer includes.
+     *
+     * @param Product\Option\Type\DefaultType $subject
+     * @param callable $proceed
+     * @param mixed $optionValue
+     * @param mixed $basePrice
+     *
+     * @return mixed
+     * @throws LocalizedException
+     */
     public function aroundGetOptionPrice(
-        \Magento\Catalog\Model\Product\Option\Type\DefaultType $subject,
+        Product\Option\Type\DefaultType $subject,
         callable $proceed,
-        string $optionValue,
-        float $basePrice
-    ) {
+        mixed $optionValue,
+        mixed $basePrice
+    ): mixed {
         $itemOption = $subject->getData('configuration_item_option');
+        $product = $itemOption instanceof DataObject ? $itemOption->getDataUsingMethod('product') : null;
 
-        if ($itemOption instanceof Option) {
-            $item = $itemOption->getItem();
+        if (! $product instanceof Product) {
+            return $proceed($optionValue, $basePrice);
+        }
 
-            $offerIdsOption = $item->getOptionByCode('offer_ids');
+        $optionId = $subject->getOption()->getId();
+        $optionId = is_numeric($optionId) ? (int)$optionId : 0;
 
-            if ($offerIdsOption) {
-                $offerIds = explode(
-                    ',',
-                    $offerIdsOption->getValue()
-                );
+        foreach ($this->helper->getAppliedOffers($product) as $offer) {
+            $offerOptions = $this->helper->getOfferOptions($offer, $product);
 
-                if ($offerIds) {
-                    $product = $itemOption->getProduct();
+            if (! array_key_exists($optionId, $offerOptions)) {
+                continue;
+            }
 
-                    foreach ($offerIds as $offerId) {
-                        $offerOption = $item->getOptionByCode(
-                            sprintf(
-                                'offer_%d',
-                                $offerId
-                            )
-                        );
+            $includedValues = $offerOptions[ $optionId ];
 
-                        if ($offerOption) {
-                            $offerData = $this->serializer->unserialize($offerOption->getValue());
+            if (! is_array($includedValues)) {
+                return 0.0;
+            }
 
-                            /** @var \Magento\Catalog\Model\Product\Option $productOption */
-                            foreach ($product->getProductOptionsCollection() as $productOption) {
-                                $itemOptionId = substr(
-                                    $itemOption->getCode(),
-                                    7
-                                );
+            $optionValue = implode(',', array_diff($this->helper->getIds($optionValue), $includedValues));
 
-                                if ($itemOptionId == $productOption->getId()) {
-                                    $productOptionValues = $productOption->getValues();
-
-                                    if ($productOptionValues) {
-                                        if (array_key_exists(
-                                            $itemOptionId,
-                                            $offerData
-                                        )) {
-                                            $offerOptionValue = $offerData[ $itemOptionId ];
-
-                                            if ($offerOptionValue == 0) {
-                                                return 0;
-                                            }
-
-                                            $itemOptionValue = $itemOption->getValue();
-
-                                            if (in_array(
-                                                $productOption->getType(),
-                                                ['drop_down', 'radio', 'select2']
-                                            )) {
-                                                if ($itemOptionValue == $offerOptionValue) {
-                                                    return 0;
-                                                }
-                                            } else {
-                                                $itemOptionValue = explode(
-                                                    ',',
-                                                    $itemOptionValue
-                                                );
-
-                                                if (array_diff(
-                                                    $itemOptionValue,
-                                                    $offerOptionValue
-                                                )) {
-                                                    return 0;
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        if (array_key_exists(
-                                            $itemOptionId,
-                                            $offerData
-                                        )) {
-                                            return 0;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            if ($optionValue === '') {
+                return 0.0;
             }
         }
 
-        return $proceed(
-            $optionValue,
-            $basePrice
-        );
+        return $proceed($optionValue, $basePrice);
     }
 }

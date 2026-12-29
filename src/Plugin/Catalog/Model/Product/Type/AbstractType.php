@@ -2,76 +2,52 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Plugin\Catalog\Model\Product\Type;
 
-use FeWeDev\Base\Variables;
 use Infrangible\CatalogProductOptionOffer\Helper\Data;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DataObject;
-use Magento\Framework\Serialize\Serializer\Json;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Saves the offers in the products that are added to the cart.
  */
 class AbstractType
 {
-    /** @var Data */
-    protected $helper;
-
-    /** @var Variables */
-    protected $variables;
-
-    /** @var Json */
-    protected $serializer;
-
-    public function __construct(Data $helper, Variables $variables, Json $serializer)
+    /**
+     * @param Data $helper
+     */
+    public function __construct(protected Data $helper)
     {
-        $this->helper = $helper;
-        $this->variables = $variables;
-        $this->serializer = $serializer;
     }
 
     /**
-     * @throws \Exception
+     * Saves the offers of the request that are valid for the product. When an order is repeated, others are left out.
+     *
+     * @param Product\Type\AbstractType $subject
+     * @param mixed $result
+     * @param DataObject $buyRequest
+     *
+     * @return mixed
      * @noinspection PhpUnusedParameterInspection
      */
     public function afterPrepareForCartAdvanced(
         Product\Type\AbstractType $subject,
-        $result,
-        DataObject $buyRequest,
-        Product $product
-    ) {
-        if (is_array($result)) {
-            $offerIds = $buyRequest->getData('offer');
+        mixed $result,
+        DataObject $buyRequest
+    ): mixed {
+        $offerIds = $buyRequest->getData('offer');
 
-            if ($offerIds) {
-                /** @var Product $cartCandidate */
-                foreach ($result as $cartCandidate) {
-                    $cartCandidate->addCustomOption(
-                        'offer_ids',
-                        implode(
-                            ',',
-                            $offerIds
-                        )
-                    );
-                }
+        foreach (is_array($result) && $offerIds ? $result : [] as $product) {
+            $offers = $product instanceof Product ? $this->helper->getValidOffers($product, $offerIds) : [];
 
-                foreach ($offerIds as $offerId) {
-                    $offerOptionData = $this->helper->getOfferData($this->variables->intValue($offerId));
-
-                    /** @var Product $cartCandidate */
-                    foreach ($result as $cartCandidate) {
-                        $cartCandidate->addCustomOption(
-                            sprintf(
-                                'offer_%d',
-                                $offerId
-                            ),
-                            $this->serializer->serialize($offerOptionData)
-                        );
-                    }
-                }
+            if ($offers) {
+                $product->addCustomOption(Data::OPTION_OFFER_IDS, implode(',', array_keys($offers)));
             }
         }
 

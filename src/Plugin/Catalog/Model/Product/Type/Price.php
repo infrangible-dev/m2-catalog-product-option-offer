@@ -2,89 +2,62 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Plugin\Catalog\Model\Product\Type;
 
-use Infrangible\CatalogProductOptionOffer\Model\OfferFactory;
+use Infrangible\CatalogProductOptionOffer\Helper\Data;
 use Magento\Catalog\Model\Product;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Adds the prices of the offers to the price of a product in the cart.
  */
 class Price
 {
-    /** @var OfferFactory */
-    protected $offerFactory;
-
-    /** @var \Infrangible\CatalogProductOptionOffer\Model\ResourceModel\OfferFactory */
-    protected $offerResourceFactory;
-
-    public function __construct(
-        OfferFactory $offerFactory,
-        \Infrangible\CatalogProductOptionOffer\Model\ResourceModel\OfferFactory $offerResourceFactory
-    ) {
-        $this->offerFactory = $offerFactory;
-        $this->offerResourceFactory = $offerResourceFactory;
+    /**
+     * @param Data $helper
+     */
+    public function __construct(protected Data $helper)
+    {
     }
 
     /**
+     * Adds the prices of the offers whose options are selected.
+     *
+     * @param Product\Type\Price $subject
+     * @param mixed $result
+     * @param mixed $qty
+     * @param Product $product
+     *
+     * @return float
      * @noinspection PhpUnusedParameterInspection
      */
     public function afterGetFinalPrice(
         Product\Type\Price $subject,
-        float $finalPrice,
-        ?float $qty,
+        mixed $result,
+        mixed $qty,
         Product $product
     ): float {
-        $finalPrice = $this->applyOfferPrices(
-            $product,
-            $finalPrice
-        );
+        $offersPrice = 0.0;
 
-        $finalPrice = max(
-            0,
-            $finalPrice
-        );
-
-        $product->setFinalPrice($finalPrice);
-
-        return $finalPrice;
-    }
-
-    protected function applyOfferPrices(Product $product, float $finalPrice): float
-    {
-        $offerIdsOption = $product->getCustomOption('offer_ids');
-
-        $offersPrice = 0;
-
-        if ($offerIdsOption) {
-            $offerIds = explode(
-                ',',
-                $offerIdsOption->getValue()
-            );
-
-            $offerResource = $this->offerResourceFactory->create();
-
-            foreach ($offerIds as $offerId) {
-                $offer = $this->offerFactory->create();
-
-                $offerResource->load(
-                    $offer,
-                    $offerId
-                );
-
-                if ($offer->getId()) {
-                    $offersPrice += (float)$offer->getPrice();
-                }
-            }
+        foreach ($this->helper->getAppliedOffers($product) as $offer) {
+            $offersPrice += $offer->getPrice();
         }
 
-        $product->setData(
-            'offers_price',
-            $offersPrice
-        );
+        $product->setData('offers_price', $offersPrice);
 
-        return $finalPrice + $offersPrice;
+        $finalPrice = is_numeric($result) ? (float)$result : 0.0;
+
+        if ($offersPrice !== 0.0) {
+            $finalPrice = max(0.0, $finalPrice + $offersPrice);
+
+            $product->setFinalPrice($finalPrice);
+        }
+
+        return $finalPrice;
     }
 }

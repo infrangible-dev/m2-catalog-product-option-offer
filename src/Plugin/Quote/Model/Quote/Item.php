@@ -2,241 +2,118 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Plugin\Quote\Model\Quote;
 
-use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\Directory\Model\PriceCurrency;
 use Magento\Tax\Helper\Data;
 use Magento\Tax\Model\Calculation;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Saves the prices of the offers in the cart item.
  */
 class Item
 {
-    /** @var Calculation */
-    protected $calculation;
-
-    /** @var Data */
-    protected $taxHelper;
-
-    /** @var PriceCurrencyInterface */
-    protected $priceCurrency;
-
-    public function __construct(Calculation $calculation, Data $taxHelper, PriceCurrencyInterface $priceCurrency)
-    {
-        $this->calculation = $calculation;
-        $this->taxHelper = $taxHelper;
-        $this->priceCurrency = $priceCurrency;
+    /**
+     * @param Calculation $calculation
+     * @param Data $taxHelper
+     * @param PriceCurrency $priceCurrency
+     */
+    public function __construct(
+        protected Calculation $calculation,
+        protected Data $taxHelper,
+        protected PriceCurrency $priceCurrency
+    ) {
     }
 
+    /**
+     * Calculates the prices of the offers in the currencies of the store and of the cart.
+     *
+     * @param \Magento\Quote\Model\Quote\Item $subject
+     * @param \Magento\Quote\Model\Quote\Item $result
+     *
+     * @return \Magento\Quote\Model\Quote\Item
+     */
     public function afterCalcRowTotal(
         \Magento\Quote\Model\Quote\Item $subject,
         \Magento\Quote\Model\Quote\Item $result
     ): \Magento\Quote\Model\Quote\Item {
-        $qty = $subject->getTotalQty();
+        $offersPrice = $subject->getProduct()->getData('offers_price');
+        $offersPrice = is_numeric($offersPrice) ? (float)$offersPrice : 0.0;
 
-        $quote = $subject->getQuote();
+        $taxRate = $offersPrice === 0.0 ? 0.0 : $this->getTaxRate($subject);
+        $qty = (float)$subject->getTotalQty();
+
+        $convertedPrice = $this->priceCurrency->convert($offersPrice, $subject->getStore());
+
+        $this->setPrices($result, '', $convertedPrice, $qty, $taxRate);
+        $this->setPrices($result, 'base_', $offersPrice, $qty, $taxRate);
+
+        return $result;
+    }
+
+    /**
+     * Returns the tax rate of the item.
+     *
+     * @param \Magento\Quote\Model\Quote\Item $item
+     *
+     * @return float
+     */
+    private function getTaxRate(\Magento\Quote\Model\Quote\Item $item): float
+    {
+        $quote = $item->getQuote();
+
+        $customerId = $quote->getData('customer_id');
 
         $taxRateRequest = $this->calculation->getRateRequest(
             $quote->getShippingAddress(),
             $quote->getBillingAddress(),
             $quote->getCustomerTaxClassId(),
             $quote->getStoreId(),
-            $quote->getCustomerId()
+            is_numeric($customerId) ? (int)$customerId : null
         );
 
-        $product = $subject->getProduct();
+        $taxRateRequest->setData('product_class_id', $item->getProduct()->getData('tax_class_id'));
 
-        $taxRateRequest->setData(
-            'product_class_id',
-            $product->getData('tax_class_id')
-        );
-
-        $rate = $this->calculation->getRate($taxRateRequest);
-
-        $this->setOffersPrice(
-            $result,
-            $qty,
-            $rate
-        );
-
-        $this->setBaseOffersPrice(
-            $result,
-            $qty,
-            $rate
-        );
-
-        return $result;
+        return (float)$this->calculation->getRate($taxRateRequest);
     }
 
-    private function setOffersPrice(\Magento\Quote\Model\Quote\Item $item, float $qty, float $taxRate): void
-    {
-        $offersPrice = $this->getConvertedOffersPrice($item);
+    /**
+     * Saves the price of one piece and of the row, each without and with tax.
+     *
+     * @param \Magento\Quote\Model\Quote\Item $item
+     * @param string $prefix base_ for the currency of the store
+     * @param float $price
+     * @param float $qty
+     * @param float $taxRate
+     *
+     * @return void
+     */
+    private function setPrices(
+        \Magento\Quote\Model\Quote\Item $item,
+        string $prefix,
+        float $price,
+        float $qty,
+        float $taxRate
+    ): void {
+        $price = $this->priceCurrency->roundPrice($price);
+        $includesTax = $this->taxHelper->priceIncludesTax();
 
-        if ($this->taxHelper->priceIncludesTax()) {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $offersPrice,
-                $taxRate,
-                true
-            );
-
-            $item->setData(
-                'offers_price',
-                $this->priceCurrency->roundPrice($offersPrice - $taxAmount)
-            );
-
-            $item->setData(
-                'offers_price_incl_tax',
-                $offersPrice
-            );
-        } else {
-            $item->setData(
-                'offers_price',
-                $this->priceCurrency->roundPrice($offersPrice)
-            );
-
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $offersPrice,
-                $taxRate
-            );
+        foreach (['' => $price, 'row_' => $this->priceCurrency->roundPrice($price * $qty)] as $rowPrefix => $amount) {
+            $taxAmount = $this->calculation->calcTaxAmount($amount, $taxRate, $includesTax);
 
             $item->setData(
-                'offers_price_incl_tax',
-                $this->priceCurrency->roundPrice($offersPrice + $taxAmount)
+                $prefix . $rowPrefix . 'offers_price',
+                $includesTax ? $this->priceCurrency->roundPrice($amount - $taxAmount) : $amount
             );
-        }
-
-        $rowOffersPrice = $this->priceCurrency->roundPrice($this->priceCurrency->roundPrice($offersPrice) * $qty);
-
-        if ($this->taxHelper->priceIncludesTax()) {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $rowOffersPrice,
-                $taxRate,
-                true
-            );
-
             $item->setData(
-                'row_offers_price',
-                $this->priceCurrency->roundPrice($rowOffersPrice - $taxAmount)
-            );
-
-            $item->setData(
-                'row_offers_price_incl_tax',
-                $this->priceCurrency->roundPrice($rowOffersPrice)
-            );
-        } else {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $rowOffersPrice,
-                $taxRate
-            );
-
-            $item->setData(
-                'row_offers_price',
-                $rowOffersPrice
-            );
-
-            $item->setData(
-                'row_offers_price_incl_tax',
-                $this->priceCurrency->roundPrice($rowOffersPrice + $taxAmount)
-            );
-        }
-    }
-
-    private function getConvertedOffersPrice(\Magento\Quote\Model\Quote\Item $item): float
-    {
-        $price = $item->getData('converted_offers_price');
-
-        if ($price === null) {
-            $product = $item->getProduct();
-
-            $price = $this->priceCurrency->convert(
-                $product->getData('offers_price'),
-                $item->getStore()
-            );
-
-            $item->setData(
-                'converted_offers_price',
-                $price
-            );
-        }
-
-        return $price;
-    }
-
-    private function setBaseOffersPrice(\Magento\Quote\Model\Quote\Item $item, float $qty, float $taxRate): void
-    {
-        $product = $item->getProduct();
-
-        $baseOffersPrice = $product->getData('offers_price');
-
-        if ($this->taxHelper->priceIncludesTax()) {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $baseOffersPrice,
-                $taxRate,
-                true
-            );
-
-            $item->setData(
-                'base_offers_price',
-                $this->priceCurrency->roundPrice($baseOffersPrice - $taxAmount)
-            );
-
-            $item->setData(
-                'base_offers_price_incl_tax',
-                $baseOffersPrice
-            );
-        } else {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $baseOffersPrice,
-                $taxRate
-            );
-
-            $item->setData(
-                'base_offers_price',
-                $baseOffersPrice
-            );
-
-            $item->setData(
-                'base_offers_price_incl_tax',
-                $this->priceCurrency->roundPrice($baseOffersPrice + $taxAmount)
-            );
-        }
-
-        $baseRowOffersPrice =
-            $this->priceCurrency->roundPrice($this->priceCurrency->roundPrice($baseOffersPrice) * $qty);
-
-        if ($this->taxHelper->priceIncludesTax()) {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $baseRowOffersPrice,
-                $taxRate,
-                true
-            );
-
-            $item->setData(
-                'base_row_offers_price',
-                $this->priceCurrency->roundPrice($baseRowOffersPrice - $taxAmount)
-            );
-
-            $item->setData(
-                'base_row_offers_price_incl_tax',
-                $baseRowOffersPrice
-            );
-        } else {
-            $taxAmount = $this->calculation->calcTaxAmount(
-                $baseRowOffersPrice,
-                $taxRate
-            );
-
-            $item->setData(
-                'base_row_offers_price',
-                $baseRowOffersPrice
-            );
-
-            $item->setData(
-                'base_row_offers_price_incl_tax',
-                $this->priceCurrency->roundPrice($baseRowOffersPrice + $taxAmount)
+                $prefix . $rowPrefix . 'offers_price_incl_tax',
+                $includesTax ? $amount : $this->priceCurrency->roundPrice($amount + $taxAmount)
             );
         }
     }

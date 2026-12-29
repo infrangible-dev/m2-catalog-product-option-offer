@@ -2,76 +2,54 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Plugin\Checkout\Block\Cart\Item;
 
 use Infrangible\CatalogProductOptionOffer\Block\Cart\Item\Offers;
 use Infrangible\CatalogProductOptionOffer\Helper\Data;
 use Infrangible\Core\Helper\Block;
-use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Quote\Model\Quote\Item\AbstractItem;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Shows the offers of the items in the cart.
  */
 class Renderer
 {
-    /** @var Data */
-    protected $helper;
-
-    /** @var Block */
-    protected $blockHelper;
-
-    /** @var Json */
-    protected $serializer;
-
-    public function __construct(Data $helper, Block $blockHelper, Json $serializer)
+    /**
+     * @param Data $helper
+     * @param Block $blockHelper
+     */
+    public function __construct(protected Data $helper, protected Block $blockHelper)
     {
-        $this->helper = $helper;
-        $this->blockHelper = $blockHelper;
-        $this->serializer = $serializer;
     }
 
+    /**
+     * Removes the options that are shown with an offer from the options of the item.
+     *
+     * @param \Magento\Checkout\Block\Cart\Item\Renderer $subject
+     * @param array $result
+     * @phpstan-param array<int|string, mixed> $result
+     *
+     * @return array
+     * @phpstan-return array<int|string, mixed>
+     */
     public function afterGetOptionList(\Magento\Checkout\Block\Cart\Item\Renderer $subject, array $result): array
     {
-        $item = $subject->getItem();
+        $product = $subject->getItem()->getProduct();
 
-        $offerIdsOption = $item->getOptionByCode('offer_ids');
+        foreach ($this->helper->getAppliedOffers($product) as $offer) {
+            $offerOptions = $this->helper->getOfferOptions($offer, $product);
 
-        if ($offerIdsOption) {
-            $offerIds = explode(
-                ',',
-                $offerIdsOption->getValue()
-            );
+            foreach ($result as $key => $optionData) {
+                $optionId = is_array($optionData) ? $optionData[ 'option_id' ] ?? null : null;
 
-            if ($offerIds) {
-                foreach ($offerIds as $offerId) {
-                    $offerOption = $item->getOptionByCode(
-                        sprintf(
-                            'offer_%d',
-                            $offerId
-                        )
-                    );
-
-                    if ($offerOption) {
-                        $offerData = $this->serializer->unserialize($offerOption->getValue());
-
-                        foreach (array_keys($offerData) as $offerOptionId) {
-                            foreach ($result as $key => $optionData) {
-                                if (! array_key_exists(
-                                    'option_id',
-                                    $optionData
-                                )) {
-                                    continue;
-                                }
-
-                                if ($offerOptionId == $optionData[ 'option_id' ]) {
-                                    unset($result[ $key ]);
-                                }
-                            }
-                        }
-                    }
+                if (is_numeric($optionId) && array_key_exists((int)$optionId, $offerOptions)) {
+                    unset($result[ $key ]);
                 }
             }
         }
@@ -79,6 +57,15 @@ class Renderer
         return $result;
     }
 
+    /**
+     * Adds the booked and the available offers to the actions of the item.
+     *
+     * @param \Magento\Checkout\Block\Cart\Item\Renderer $subject
+     * @param string $result
+     * @param AbstractItem $item
+     *
+     * @return string
+     */
     public function afterGetActions(
         \Magento\Checkout\Block\Cart\Item\Renderer $subject,
         string $result,

@@ -1,153 +1,103 @@
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
  */
 
 define([
     'jquery',
     'priceBox'
-], function (
-    $
-) {
+], function ($) {
     'use strict';
 
-    const globalOptions = {
-        offerConfig: {},
-        offerSelector: '.product-option-offer input[type="checkbox"]',
-        priceHolderSelector: '.price-box'
-    };
-
     $.widget('mage.catalogProductOptionOffer', {
-        options: globalOptions,
-        offers: null,
+        options: {
+            offerConfig: {},
+            offerSelector: '.product-option-offer input[type="checkbox"]',
+            priceHolderSelector: '.price-box'
+        },
 
-        _create: function createCatalogProductOptionOffer() {
+        /**
+         * Updates the options and the price when an offer is selected or removed.
+         */
+        _create: function () {
             this.offers = $(this.options.offerSelector, this.element);
-
-            this.offers.on('change', this.onOfferChanged.bind(this));
+            this.offers.on('change', this.update.bind(this));
         },
 
-        _init: function initCatalogProductOptionOffer() {
-            $(this.options.offerSelector, this.element).trigger('change');
+        /**
+         * Applies the offers that are already selected, because the product in the cart is edited.
+         */
+        _init: function () {
+            this.update();
         },
 
-        onOfferChanged: function onOfferChanged() {
-            const self = this;
-            const changes = {};
+        /**
+         * Adds the prices of the selected offers and removes the prices of their options.
+         */
+        update: function () {
+            const self = this,
+                changes = {},
+                included = {};
 
-            this.offers.each(function(key, element) {
-                const offer = $(element);
-                const offerId = offer.data('offer-id');
-                const offerName = offer.prop('id');
+            this.offers.each(function () {
+                const config = self.options.offerConfig[$(this).data('offer-id')];
 
-                changes[offerName] = offer.is(":checked") && self.options.offerConfig[offerId] ?
-                    self.options.offerConfig[offerId].prices : {};
-
-                if (offer.is(":checked")) {
-                    $.each(self.options.offerConfig[offerId].options, function(optionId, optionValueIds) {
-                        $('#select_' + optionId).each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).attr('data-offer', true);
-                            } else {
-                                $(this).attr('disabled', true);
-                            }
-                            if ($(this).val()) {
-                                const optionHash = $(this).prop('name');
-                                if ($(this).prop('multiple')) {
-                                    $.each($(this).val(), function(key, value) {
-                                        const optionValueHash = optionHash + '##' + value;
-                                        changes[optionValueHash] = {};
-                                    });
-                                } else {
-                                    changes[optionHash] = {};
-                                }
-                            }
-                        });
-                        $('#options_' + optionId + '_text').each(function() {
-                            $(this).attr('disabled', true);
-                        });
-                        $('#options_' + optionId + '_month').each(function() {
-                            $(this).attr('disabled', true);
-                        });
-                        $('#options_' + optionId + '_day').each(function() {
-                            $(this).attr('disabled', true);
-                        });
-                        $('#options_' + optionId + '_year').each(function() {
-                            $(this).attr('disabled', true);
-                        });
-                        $('#options-' + optionId + '-list').find('input[type="checkbox"]').each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).attr('data-offer', true);
-                            } else {
-                                $(this).attr('disabled', true);
-                            }
-                            if ($(this).is(':checked')) {
-                                const optionHash = $(this).prop('name') + '##' + $(this).val();
-                                changes[optionHash] = {};
-                            }
-                        });
-                        $('#options-' + optionId + '-list').find('input[type="radio"]').each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).attr('data-offer', true);
-                            } else {
-                                $(this).attr('disabled', true);
-                            }
-                            if ($(this).is(':checked')) {
-                                const optionHash = $(this).prop('name');
-                                changes[optionHash] = {};
-                            }
-                        });
-                    });
-                } else {
-                    $.each(self.options.offerConfig[offerId].options, function(optionId, optionValueIds) {
-                        $('#select_' + optionId).each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).removeAttr('data-offer');
-                            } else {
-                                $(this).removeAttr('disabled');
-                            }
-                            if ($(this).val()) {
-                                $(this).trigger('change');
-                            }
-                        });
-                        $('#options_' + optionId + '_text').each(function() {
-                            $(this).removeAttr('disabled');
-                        });
-                        $('#options_' + optionId + '_month').each(function() {
-                            $(this).removeAttr('disabled');
-                        });
-                        $('#options_' + optionId + '_day').each(function() {
-                            $(this).removeAttr('disabled');
-                        });
-                        $('#options_' + optionId + '_year').each(function() {
-                            $(this).removeAttr('disabled');
-                        });
-                        $('#options-' + optionId + '-list').find('input[type="checkbox"]').each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).removeAttr('data-offer');
-                            } else {
-                                $(this).removeAttr('disabled');
-                            }
-                            if ($(this).is(':checked')) {
-                                $(this).trigger('change');
-                            }
-                        });
-                        $('#options-' + optionId + '-list').find('input[type="radio"]').each(function() {
-                            if (optionValueIds === 0) {
-                                $(this).removeAttr('data-offer');
-                            } else {
-                                $(this).removeAttr('disabled');
-                            }
-                            if ($(this).is(':checked')) {
-                                $(this).trigger('change');
-                            }
-                        });
+                if (config && this.checked) {
+                    $.each(config.options, function (optionId, value) {
+                        included[optionId] = included[optionId] || value !== null;
                     });
                 }
+
+                changes[this.id] = config && this.checked ? config.prices : {};
+            });
+
+            $.each(this.getOptionIds(), function (index, optionId) {
+                self.updateOption(optionId, included[optionId], changes);
             });
 
             $(this.options.priceHolderSelector).trigger('updatePrice', changes);
+        },
+
+        /**
+         * Returns the IDs of all options that are part of an offer, each one once.
+         *
+         * @returns {String[]}
+         */
+        getOptionIds: function () {
+            const optionIds = {};
+
+            $.each(this.options.offerConfig, function (offerId, config) {
+                $.extend(optionIds, config.options);
+            });
+
+            return Object.keys(optionIds);
+        },
+
+        /**
+         * Locks an option with a value of an offer, and shows no price for options of an offer.
+         *
+         * @param {String} optionId
+         * @param {Boolean|undefined} isLocked undefined if the option is not part of a selected offer
+         * @param {Object} changes
+         */
+        updateOption: function (optionId, isLocked, changes) {
+            const isIncluded = isLocked !== undefined;
+
+            this.element.find('[name^="options[' + optionId + ']"]').each(function () {
+                const field = $(this),
+                    wasIncluded = field.attr('data-offer') === 'true';
+
+                if (isIncluded) {
+                    field.attr('data-offer', 'true').prop('disabled', isLocked);
+                    $.each([].concat(field.val() || []), function (index, value) {
+                        changes[field.prop('name') + '##' + value] = {};
+                    });
+                    changes[field.prop('name')] = {};
+                } else if (wasIncluded) {
+                    field.removeAttr('data-offer').prop('disabled', false).trigger('change');
+                }
+            });
         }
     });
 

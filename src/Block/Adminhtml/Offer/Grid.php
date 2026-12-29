@@ -2,67 +2,58 @@
 
 declare(strict_types=1);
 
-namespace Infrangible\CatalogProductOptionOffer\Block\Adminhtml\Offer;
-
-use Infrangible\CatalogProductOptionOffer\Block\Adminhtml\Widget\Grid\Column\Renderer\Options;
-use Magento\Framework\Data\Collection\AbstractDb;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CatalogProductOptionOffer\Block\Adminhtml\Offer;
+
+use Exception;
+use Infrangible\CatalogProductOptionOffer\Block\Adminhtml\Widget\Grid\Column\Renderer\Options;
+use Magento\Framework\Data\Collection\AbstractDb;
+use Magento\Framework\DataObject;
+
+/**
+ * The list of the offers.
  */
 class Grid extends \Infrangible\BackendWidget\Block\Grid
 {
+    /**
+     * The list shows all offers.
+     *
+     * @param AbstractDb $collection
+     * @phpstan-param AbstractDb<DataObject> $collection
+     *
+     * @return void
+     */
+    // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock -- all offers
     protected function prepareCollection(AbstractDb $collection): void
     {
     }
 
     /**
-     * @throws \Exception
+     * Adds the columns.
+     *
+     * @return void
+     * @throws Exception
      */
     protected function prepareFields(): void
     {
-        $this->addTextColumn(
-            'name',
-            __('Name')->render()
-        );
-
-        $this->addProductNameColumn(
-            'product_id',
-            __('Product')->render()
-        );
-
-        $this->addPriceColumn(
-            'price',
-            __('Price')->render()
-        );
-
+        $this->addTextColumn('name', (string)__('Name'));
+        $this->addProductNameColumn('product_id', (string)__('Product'));
+        $this->addPriceColumn('price', (string)__('Price'));
         $this->addWebsiteNameColumn('website_id');
-
-        $this->addYesNoColumn(
-            'active',
-            __('Active')->render()
-        );
-
-        $this->addYesNoColumn(
-            'product_view',
-            __('Product View')->render()
-        );
-
-        $this->addYesNoColumn(
-            'cart',
-            __('Cart')->render()
-        );
-
-        $this->addTextColumnWithRenderer(
-            'options',
-            __('Options')->render(),
-            Options::class
-        );
+        $this->addYesNoColumn('active', (string)__('Active'));
+        $this->addYesNoColumn('product_view', (string)__('Product View'));
+        $this->addYesNoColumn('cart', (string)__('Cart'));
+        $this->addTextColumnWithRenderer('options', (string)__('Options'), Options::class);
     }
 
     /**
+     * Returns the columns that are hidden until the user shows them.
+     *
      * @return string[]
      */
     protected function getHiddenFieldNames(): array

@@ -2,40 +2,46 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CatalogProductOptionOffer\Model\Offer;
 
+use Infrangible\CatalogProductOptionOffer\Model\ResourceModel;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Model\AbstractModel;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
- *
- * @method string getOfferId()
- * @method void setOfferId(string $offerId)
- * @method string getOptionId()
- * @method void setOptionId(string $optionId)
- * @method string getOptionValueId()
- * @method void setOptionValueId(string $optionValueId)
- * @method string getCreatedAt()
- * @method void setCreatedAt(string $createdAt)
- * @method string getUpdatedAt()
- * @method void setUpdatedAt(string $updatedAt)
+ * An option that an offer includes, with a value or without one if the customer chooses it.
  */
 class Option extends AbstractModel
 {
+    /**
+     * Initializes the resource model.
+     *
+     * @return void
+     * @throws LocalizedException
+     */
     protected function _construct(): void
     {
-        $this->_init(\Infrangible\CatalogProductOptionOffer\Model\ResourceModel\Offer\Option::class);
+        $this->_init(ResourceModel\Offer\Option::class);
     }
 
+    /**
+     * Sets the times of the creation and of the last change.
+     *
+     * @return AbstractModel
+     */
     public function beforeSave(): AbstractModel
     {
         if ($this->isObjectNew()) {
-            $this->setCreatedAt(gmdate('Y-m-d H:i:s'));
+            $this->setData('created_at', gmdate('Y-m-d H:i:s'));
         }
 
-        $this->setUpdatedAt(gmdate('Y-m-d H:i:s'));
+        $this->setData('updated_at', gmdate('Y-m-d H:i:s'));
 
         return parent::beforeSave();
     }
