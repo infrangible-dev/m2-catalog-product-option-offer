@@ -54,6 +54,12 @@ products of the bundle are left out.
 - The offers of an order are part of the prices of its items. The order shows the options, but not the names of the
   offers.
 
+## Hyvä
+
+For stores with a Hyvä theme, install
+[Infrangible Catalog Product Option Offer Hyvä](https://www.infrangible.dev/modules/catalog-product-option-offer-hyva)
+(`infrangible/m2-catalog-product-option-offer-hyva`) as well.
+
 ## Requirements
 
 - Magento 2.4.6 to 2.4.9
